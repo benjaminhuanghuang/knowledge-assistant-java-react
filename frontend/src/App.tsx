@@ -11,6 +11,7 @@ import {
 } from "@/components/StreamChatPage";
 import { useApiHealth } from "@/hooks/useApiHealth";
 import { type Conversation, type RequestError } from "@/types/chat";
+// import { ChatPage } from "./components/ChatPage";
 
 function App() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -157,6 +158,17 @@ function App() {
             setRequestErrors={setRequestErrors}
             setSendingConversationId={setSendingConversationId}
           />
+          // <ChatPage
+          //   activeConversationId={activeConversationId}
+          //   conversations={conversations}
+          //   ref={chatPageRef}
+          //   requestErrors={requestErrors}
+          //   sendingConversationId={sendingConversationId}
+          //   setActiveConversationId={setActiveConversationId}
+          //   setConversations={setConversations}
+          //   setRequestErrors={setRequestErrors}
+          //   setSendingConversationId={setSendingConversationId}
+          // />
         )}
       </div>
     </div>

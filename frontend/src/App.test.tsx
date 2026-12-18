@@ -24,7 +24,7 @@ function streamResponse(text: string, status = 200) {
     body: ok
       ? new ReadableStream<Uint8Array>({
           start(controller) {
-            controller.enqueue(encoder.encode(text))
+            controller.enqueue(encoder.encode(`data:${text}\n\n`))
             controller.close()
           },
         })

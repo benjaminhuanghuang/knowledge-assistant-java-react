@@ -29,8 +29,9 @@ export async function sendChat(question: string): Promise<ChatResult> {
 }
 
 /**
- * Streaming request against POST /api/stream. Invokes onChunk as each text
- * chunk arrives so the caller can render the answer incrementally.
+ * Streaming request against POST /api/stream, which responds as
+ * text/event-stream (SSE). Invokes onChunk as each event's data arrives so
+ * the caller can render the answer incrementally.
  */
 export async function sendStreamChat(
   question: string,
@@ -49,17 +50,31 @@ export async function sendStreamChat(
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
+  let buffer = "";
   let received = false;
 
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
 
-    const chunk = decoder.decode(value, { stream: true });
-    if (!chunk) continue;
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
 
-    received = true;
-    onChunk(chunk);
+    let eventEnd: number;
+    while ((eventEnd = buffer.indexOf("\n\n")) !== -1) {
+      const rawEvent = buffer.slice(0, eventEnd);
+      buffer = buffer.slice(eventEnd + 2);
+
+      const data = rawEvent
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).replace(/^ /, ""))
+        .join("\n");
+
+      if (data) {
+        received = true;
+        onChunk(data);
+      }
+    }
   }
 
   if (!received) {
