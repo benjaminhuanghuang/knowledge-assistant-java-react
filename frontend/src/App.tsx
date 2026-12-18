@@ -22,6 +22,7 @@ import {
 import ReactMarkdown from 'react-markdown'
 
 import { Button } from '@/components/ui/button'
+import { API_BASE_URL } from '@/lib/api'
 
 type Source = {
   documentId: string
@@ -227,7 +228,7 @@ function App() {
   useEffect(() => {
     const controller = new AbortController()
 
-    fetch('/actuator/health', { signal: controller.signal })
+    fetch(`${API_BASE_URL}/actuator/health`, { signal: controller.signal })
       .then((response) => setApiOnline(response.ok))
       .catch((cause: unknown) => {
         if (cause instanceof DOMException && cause.name === 'AbortError') return
@@ -330,7 +331,7 @@ function App() {
     setSendingConversationId(conversationId)
 
     try {
-      const response = await fetch('/api/chat', {
+      const response = await fetch(`${API_BASE_URL}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: question }),
