@@ -7,12 +7,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
 
-function jsonResponse(body: unknown, status = 200) {
+function healthResponse() {
   return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
+    ok: true,
+    status: 200,
+    json: async () => ({ status: 'UP' }),
   } as Response
+}
+
+function streamResponse(text: string, status = 200) {
+  const ok = status >= 200 && status < 300
+  const encoder = new TextEncoder()
+  return {
+    ok,
+    status,
+    body: ok
+      ? new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode(text))
+            controller.close()
+          },
+        })
+      : null,
+    json: async () => ({}),
+  } as unknown as Response
 }
 
 describe('Knowledge Assistant UI', () => {
@@ -30,9 +48,9 @@ describe('Knowledge Assistant UI', () => {
     })
     fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       if (String(input) === '/actuator/health') {
-        return jsonResponse({ status: 'UP' })
+        return healthResponse()
       }
-      return jsonResponse({ message: 'A helpful answer.' })
+      return streamResponse('A helpful answer.')
     })
     vi.stubGlobal('fetch', fetchMock)
   })
@@ -54,22 +72,12 @@ describe('Knowledge Assistant UI', () => {
     expect(screen.getByRole('button', { name: /Upload documents/i })).toBeDisabled()
   })
 
-  it('sends a question and displays the returned answer and citation', async () => {
+  it('sends a question and streams the returned answer', async () => {
     fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
       if (String(input) === '/actuator/health') {
-        return jsonResponse({ status: 'UP' })
+        return healthResponse()
       }
-      return jsonResponse({
-        message: 'The answer is **42**.',
-        sources: [
-          {
-            documentId: 'doc-1',
-            displayName: 'Product guide.pdf',
-            page: 4,
-            excerpt: 'The answer is described in this section.',
-          },
-        ],
-      })
+      return streamResponse('The answer is **42**.')
     })
 
     render(<App />)
@@ -81,35 +89,18 @@ describe('Knowledge Assistant UI', () => {
     expect(
       within(screen.getByRole('log')).getByText('What is the answer?'),
     ).toBeInTheDocument()
-    expect(screen.getByText('Sources')).toBeInTheDocument()
-    expect(screen.getByText('Product guide.pdf')).toBeInTheDocument()
-    await user.click(screen.getByText('Product guide.pdf'))
-    expect(screen.getByText('The answer is described in this section.')).toBeInTheDocument()
-  })
-
-  it('does not show a citation section when the API returns no sources', async () => {
-    render(<App />)
-    const user = userEvent.setup()
-    await user.type(
-      screen.getByRole('textbox', { name: /Ask the assistant/i }),
-      'Explain this concept',
-    )
-    await user.click(screen.getByRole('button', { name: 'Send message' }))
-
-    expect(await screen.findByText('A helpful answer.')).toBeInTheDocument()
-    expect(screen.queryByText('Sources')).not.toBeInTheDocument()
   })
 
   it('keeps the submitted question visible and retries a failed request on demand', async () => {
     let chatAttempts = 0
     fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
       if (String(input) === '/actuator/health') {
-        return jsonResponse({ status: 'UP' })
+        return healthResponse()
       }
       chatAttempts += 1
       return chatAttempts === 1
-        ? jsonResponse({}, 503)
-        : jsonResponse({ message: 'Recovered answer.' })
+        ? streamResponse('', 503)
+        : streamResponse('Recovered answer.')
     })
 
     render(<App />)
