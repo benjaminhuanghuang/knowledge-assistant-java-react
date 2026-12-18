@@ -38,6 +38,7 @@ Open the URL printed by Vite. Its development server proxies `/api` and `/actuat
 ```sh
 cd frontend
 npm ci
+npm test
 npm run lint
 npm run build
 ```
