@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Flux;
 
 @RestController
 @RequestMapping("/api")
@@ -18,11 +19,22 @@ public class ChatController {
 	}
 
 	@PostMapping("/chat")
-	public ChatResponse chat(@Valid @RequestBody ChatRequest request) {
+	ChatResponse chat(@Valid @RequestBody ChatRequest request) {
 		String answer = chatClient.prompt()
 				.user(request.message())
+				.system("You are a helpful assistant.")
 				.call()
 				.content();
+
 		return new ChatResponse(answer);
+	}
+
+	@PostMapping("/stream")
+	Flux<String> chatStream(@Valid @RequestBody ChatRequest request) {
+		return chatClient.prompt()
+				.user(request.message())
+				.system("You are a helpful assistant.")
+				.stream()
+				.content();
 	}
 }

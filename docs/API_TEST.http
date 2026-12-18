@@ -1,0 +1,39 @@
+### Variables
+@baseUrl = http://localhost:8080
+
+### Health check
+GET {{baseUrl}}/actuator/health
+
+### Info
+GET {{baseUrl}}/actuator/info
+
+### Chat - basic question
+POST {{baseUrl}}/api/chat
+Content-Type: application/json
+
+{
+  "message": "What is this project about?"
+}
+
+### Chat - empty message (expect 400, @NotBlank)
+POST {{baseUrl}}/api/chat
+Content-Type: application/json
+
+{
+  "message": ""
+}
+
+### Chat - message too long (expect 400, @Size max=4000)
+POST {{baseUrl}}/api/chat
+Content-Type: application/json
+
+{
+  "message": "{{$processEnv OVER_4000_CHARS}}"
+}
+
+### Chat - missing field (expect 400)
+POST {{baseUrl}}/api/chat
+Content-Type: application/json
+
+{
+}
