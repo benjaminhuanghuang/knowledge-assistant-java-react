@@ -1,0 +1,24 @@
+# Environment and secrets
+.env
+.env.*
+
+# Logs
+logs/
+*.log
+
+# Java / Maven
+target/
+**/target/
+*.class
+
+# JavaScript
+node_modules/
+**/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE and OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
