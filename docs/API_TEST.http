@@ -37,3 +37,21 @@ Content-Type: application/json
 
 {
 }
+
+### Stream chat - basic question (SSE, expect incremental "data: ..." chunks)
+POST {{baseUrl}}/api/stream
+Content-Type: application/json
+Accept: text/event-stream
+
+{
+  "message": "What is this project about?"
+}
+
+### Stream chat - empty message (expect 400, @NotBlank)
+POST {{baseUrl}}/api/stream
+Content-Type: application/json
+Accept: text/event-stream
+
+{
+  "message": ""
+}
